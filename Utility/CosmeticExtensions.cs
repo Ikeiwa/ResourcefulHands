@@ -23,6 +23,8 @@ public class CosmeticHandPack : ICosmeticPack
     
     public Texture2D Icon { get; set; }
     
+    public AssetBundle AssetBundle { get; set; }
+    
     public bool IsActive { get; set; }
 }
 

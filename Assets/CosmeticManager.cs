@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using Newtonsoft.Json;
 using ResourcefulHands.Core;
 using ResourcefulHands.Utility;
 using UnityEngine;
 using WKLib.API;
+using Object = UnityEngine.Object;
 
 namespace ResourcefulHands.Assets;
 
@@ -25,6 +27,8 @@ public static class CosmeticManager
     
     private static List<CosmeticHandPack> _handCosmetics = [];
     private static List<CosmeticVoicePack> _voiceCosmetics = [];
+    private static Dictionary<string, AssetBundle> _assetBundles = new();
+    private static Dictionary<string, Object> _assets = new();
     
     public static Dictionary<string,CosmeticHandPack> HandCosmeticPacksDict { get; private set; } = [];
     public static Dictionary<string,CosmeticVoicePack> VoiceCosmeticPacksDict { get; private set; } = [];
@@ -33,6 +37,7 @@ public static class CosmeticManager
     private const string VoiceJsonFileName = "cosmetic-voice-settings.json";
 
     public static Dictionary<string, ExtendedHandItemData> HandCosmeticExtendedData { get; private set; } = new();
+    public static Dictionary<string, AssetBundle> HandCosmeticAssets { get; private set; } = new();
     
     private const string CardBackgroundFileName = "card-background.png";
     private const string CardForegroundFileName = "card-foreground.png";
@@ -121,6 +126,9 @@ public static class CosmeticManager
         var icon = LoadTextureFromFile(Path.Combine(folderDirectory, CardForegroundFileName));
         if (icon != null)
             cosmeticHandPack.Icon = icon;
+
+        HandCosmeticAssets.TryGetValue(cosmeticHandData.id, out var handAssets);
+        cosmeticHandPack.AssetBundle = handAssets;
         
         CosmeticPacks.Add(cosmeticHandPack);
         _handCosmetics.Add(cosmeticHandPack);
@@ -176,6 +184,9 @@ public static class CosmeticManager
         {
             cosmeticHandPack.Icon = cosmeticHand.cosmeticInfo.cardForeground.texture;
         }
+
+        HandCosmeticAssets.TryGetValue(cosmeticHand.cosmeticData.id, out var handAssets);
+        cosmeticHandPack.AssetBundle = handAssets;
         
         CosmeticPacks.Add(cosmeticHandPack);
         _handCosmetics.Add(cosmeticHandPack);
@@ -275,5 +286,63 @@ public static class CosmeticManager
             }
         }
         return null;
+    }
+
+    public static AssetBundle LoadAssetBundleFromFile(string filePath)
+    {
+        if (!File.Exists(filePath))
+            return null;
+        
+        string hash = string.Empty;
+        using (var md5 = MD5.Create())
+        using (var stream = File.OpenRead(filePath))
+        {
+            byte[] hashBytes = md5.ComputeHash(stream);
+            hash = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
+        }
+
+        if(_assetBundles.TryGetValue(hash, out var file))
+            return file;
+
+        ModLogger.Info($"Loading asset bundle {filePath}");
+        var bundle = AssetBundle.LoadFromFile(filePath);
+        if (!bundle)
+        {
+            ModLogger.Error("Failed to load asset bundle: " + filePath);
+            return null;
+        }
+        
+        _assetBundles.Add(hash, bundle);
+        
+        return bundle;
+    }
+
+    public static void LoadAllAssetsForCosmetic(string cosmeticId)
+    {
+        ModLogger.Info($"Loading assets for {cosmeticId}");
+        if (!HandCosmeticAssets.TryGetValue(cosmeticId, out var bundle))
+            return;
+        
+        var assets = bundle.LoadAllAssets();
+        foreach (var asset in assets)
+        {
+            _assets.Add(cosmeticId+"/"+asset.name, asset);
+            ModLogger.Info($"Loaded asset {cosmeticId+"/"+asset.name}");
+        }
+    }
+
+    public static T GetAsset<T>(string assetName) where T : Object
+    {
+        if (_assets.TryGetValue(assetName, out var asset))
+        {
+            if (asset is T value) return value;
+            
+            ModLogger.Error($"Asset {assetName} is not of type {typeof(T).FullName}");
+            return null;
+        }
+        
+        ModLogger.Error("Asset not found: " + assetName);
+        return null;
+
     }
 }

@@ -158,10 +158,12 @@ public class HandExtensions : MonoBehaviour
 
     public EmoteEntry? GetEmote(int emoteIndex, out CosmeticHandPack? cosmetic)
     {
+        cosmetic = null;
+        
         int index = 0;
         foreach (var handCurrentCosmetic in _hand.currentCosmetics)
         {
-            if (!PackManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
+            if (!CosmeticManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
                 continue;
             
             if (pack.ExtendedCosmeticData.emotes == null || pack.ExtendedCosmeticData.emotes.Count <= emoteIndex)
@@ -184,7 +186,6 @@ public class HandExtensions : MonoBehaviour
             }
         }
 
-        cosmetic = null;
         return null;
     }
     
@@ -203,7 +204,7 @@ public class HandExtensions : MonoBehaviour
             
             var handCurrentCosmetic = _hand.currentCosmetics.FirstOrDefault(x => x.cosmeticInfo.id == cosmeticId);
             
-            if (!handCurrentCosmetic || !PackManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
+            if (!handCurrentCosmetic || !CosmeticManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
                 return null;
 
             var emote = pack?.ExtendedCosmeticData?.emotes?.FirstOrDefault(e => e.id == emoteId && e.Sprites.Count > 0);
@@ -217,7 +218,7 @@ public class HandExtensions : MonoBehaviour
         {
             foreach (var handCurrentCosmetic in _hand.currentCosmetics)
             {
-                if (!handCurrentCosmetic || !PackManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
+                if (!handCurrentCosmetic || !CosmeticManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
                     return null;
                 
                 var emote = pack?.ExtendedCosmeticData?.emotes?.FirstOrDefault(e => e.id == id && e.Sprites.Count > 0);

@@ -12,6 +12,7 @@ using UnityEngine;
 using WKLib.API.Audio;
 using WKLib.API.Input;
 using WKLib.Core.Classes;
+using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 namespace ResourcefulHands.Patches;
@@ -40,10 +41,9 @@ public class ResourcefulHandsPatches
             CosmeticManager.GatherCosmetics(); // Then we register all the cosmetics
         }
 
-        [HarmonyPostfix]
+        [HarmonyPrefix]
         [HarmonyPatch("CreateHandCosmetics")]
-        static void CreateHandCosmeticsPostfix(CL_CosmeticManager __instance, string subdir, List<string> jsonList,
-            Dictionary<string, Cosmetic_HandItem> ___cosmeticHandDict)
+        static void CreateHandCosmeticsPrefix(CL_CosmeticManager __instance, string subdir, List<string> jsonList)
         {
             // Converts the vanilla Cosmetic_HandItem_Data into our extended version
             foreach (string jsonFile in jsonList)
@@ -57,7 +57,33 @@ public class ResourcefulHandsPatches
 
                 LoadEmotesAssets(extendedCosmeticHandItemData, subdir);
                 CosmeticManager.HandCosmeticExtendedData.Add(extendedCosmeticHandItemData.id, extendedCosmeticHandItemData);
+
+                string bundleDir = Path.Combine(subdir, "assets.bundle");
+                if (!CosmeticManager.HandCosmeticAssets.ContainsKey(extendedCosmeticHandItemData.id))
+                {
+                    var bundle = CosmeticManager.LoadAssetBundleFromFile(bundleDir);
+                    if (bundle)
+                    {
+                        CosmeticManager.HandCosmeticAssets.Add(extendedCosmeticHandItemData.id, bundle);
+                        CosmeticManager.LoadAllAssetsForCosmetic(extendedCosmeticHandItemData.id);
+                    }
+                }
             }
+        }
+        
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(Resources), nameof(Resources.Load), typeof(string), typeof(Type))]
+        static bool LoadPrefix(string path, Type systemTypeInstance, ref Object __result)
+        {
+            if (systemTypeInstance != typeof(Material) || !path.StartsWith("Cosmetics/Materials/"))
+                return true;
+
+            var name = path.Substring("Cosmetics/Materials/".Length);
+            var mat = CosmeticManager.GetAsset<Material>(name);
+            if (mat == null) return true;
+
+            __result = mat;
+            return false;
         }
 
         private static void FixStructures()
