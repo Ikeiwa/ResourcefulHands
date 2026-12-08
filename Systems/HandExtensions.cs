@@ -158,13 +158,11 @@ public class HandExtensions : MonoBehaviour
 
     public EmoteEntry? GetEmote(int emoteIndex, out CosmeticHandPack? cosmetic)
     {
-        cosmetic = null;
-
         int index = 0;
         foreach (var handCurrentCosmetic in _hand.currentCosmetics)
         {
             if (!PackManager.HandCosmeticPacksDict.TryGetValue(handCurrentCosmetic.cosmeticInfo.id, out var pack))
-                return null;
+                continue;
             
             if (pack.ExtendedCosmeticData.emotes == null || pack.ExtendedCosmeticData.emotes.Count <= emoteIndex)
                 continue;
