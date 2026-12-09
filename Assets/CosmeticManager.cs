@@ -341,7 +341,7 @@ public static class CosmeticManager
             return null;
         }
         
-        ModLogger.Error("Asset not found: " + assetName);
+        //ModLogger.Error("Asset not found: " + assetName);
         return null;
 
     }
